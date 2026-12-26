@@ -1,6 +1,6 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, hero, label, log, where, hold, reset } from './harness.js';
+import { launch, hero, label, log, where, hold, walkTo, reset } from './harness.js';
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -65,12 +65,53 @@ test('a button below the fold is brought into view first', async () => {
   assert.ok(b.y > 0 && b.y + b.height < 560);
 });
 
-test('like goes to the post in the middle of the screen', async () => {
+test('like goes to the post the character is standing on', async () => {
   const page = await browser.open();
   await page.evaluate(() => document.querySelectorAll('article')[3].scrollIntoView({ block: 'center' }));
   await page.keyboard.press('f');
   await clicked(page, 'click Like 3');
   assert.deepEqual(await log(page), ['click Like 3']);
+});
+
+test('with two posts on screen, quick keys use the one closest to the character', async () => {
+  const page = await browser.open();
+  await page.setViewportSize({ width: 1200, height: 1500 });
+  assert.ok((await page.locator('[data-post="1"]').boundingBox()).y < 1500, 'both posts are fully visible');
+  await page.keyboard.press('f'); // starts out on the first post
+  await clicked(page, 'click Like 0');
+  await page.waitForTimeout(400);
+  await walkTo(page, page.locator('article').nth(1).locator('.photo'), { within: 40 });
+  await page.keyboard.press('f');
+  await clicked(page, 'click Like 1');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('v');
+  await clicked(page, 'click Save 1');
+  assert.deepEqual(await log(page), ['click Like 0', 'click Like 1', 'click Save 1']);
+});
+
+test('after a jump the next key stays on that post, even if another one is nearer', async () => {
+  const page = await browser.open();
+  // The buttons are the last thing in the post, so standing under them means standing on the next post.
+  await page.addStyleTag({ content: 'article { margin: 0 !important } article > span { display: none }' });
+  await page.keyboard.press('f');
+  await clicked(page, 'click Like 0');
+  await page.waitForTimeout(500);
+  await page.keyboard.press('v');
+  await clicked(page, 'click Save 0');
+});
+
+test('on reels, like goes to the reel on screen from anywhere', async () => {
+  const page = await browser.open('/reels/');
+  await page.evaluate(() => document.querySelectorAll('.reels section').forEach((s, i) => {
+    s.style.position = 'relative';
+    s.insertAdjacentHTML('beforeend', `<div data-post="${i}" style="position:absolute;top:300px;right:120px">${btn('Like')}</div>`);
+  }));
+  await hold(page, 'd', 300);
+  for (let i = 0; i < 12 && (await where(page)).y < 700; i++) await hold(page, 's', 60);
+  await page.waitForTimeout(700);
+  const reel = await page.evaluate(() => Math.round(document.querySelector('.reels').scrollTop / innerHeight));
+  await page.keyboard.press('f');
+  await clicked(page, `click Like ${reel}`);
 });
 
 test('pressing like twice likes and unlikes the same post', async () => {

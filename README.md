@@ -27,7 +27,7 @@ Plain JavaScript, no dependencies, no build step. The only permission it asks fo
 | `R` | Taunt |
 | `` ` `` | Hide or show the character |
 
-These jump to a button and press it. They act on the post in the middle of the screen, or on the open dialog.
+These jump to a button and press it. They act on the post closest to the character, or on the open dialog.
 
 | Key | Button |
 | --- | --- |

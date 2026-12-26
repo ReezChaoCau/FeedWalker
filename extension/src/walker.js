@@ -271,7 +271,9 @@
     }
     wake();
     const button = FW.site.buttons[action];
-    let el = button && page.buttonFor(button);
+    // Right after a jump the character may be standing on the next post, so measure from the button it went to.
+    const from = stillPinned() ? page.aim(pinned) : { x, y };
+    let el = button && page.buttonFor(button, from);
     if (!el) {
       notice(`No ${FW.names[action]} button here`, 1400);
       shakeHead();
@@ -287,7 +289,7 @@
       await shrinkAway();
       hero.style.opacity = 0;
       await page.bringIntoView(el, calm.matches);
-      if (!el.isConnected) el = page.buttonFor(button);
+      if (!el.isConnected) el = page.buttonFor(button, from);
       if (!el) return;
       standBy(el);
       placeHero();

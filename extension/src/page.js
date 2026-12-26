@@ -119,14 +119,17 @@ FW.page = (() => {
 
   const MIN_ICON = 20; // comments have their own, smaller hearts
 
-  /** The button a quick key means: in the open dialog, or in the post at the middle of the screen. */
-  const buttonFor = ({ find: selector, inPost }) => {
-    const middle = innerHeight / 2;
+  /** The button a quick key means: in the open dialog, or in the post closest to the point `from`. */
+  const buttonFor = ({ find: selector, inPost }, from) => {
     const away = (el) => {
       const r = el.getBoundingClientRect();
-      return Math.max(r.top - middle, middle - r.bottom, 0);
+      return Math.hypot(Math.max(r.left - from.x, 0, from.x - r.right), Math.max(r.top - from.y, 0, from.y - r.bottom));
     };
-    const nearest = (els) => els.reduce((best, el) => (!best || away(el) < away(best) ? el : best), undefined);
+    const onScreen = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < innerHeight;
+    };
+    const closest = (els) => els.reduce((best, el) => (!best || away(el) < away(best) ? el : best), undefined);
     const buttonsIn = (parent) => [...parent.querySelectorAll(selector)]
       .filter((el) => {
         const { width, height } = el.getBoundingClientRect();
@@ -138,12 +141,16 @@ FW.page = (() => {
     const dialog = openDialog();
     if (dialog) {
       const uncovered = (el) => el.contains(aim(el).hit);
-      return nearest(buttonsIn(dialog)) ?? nearest(buttonsIn(document).filter(uncovered));
+      return closest(buttonsIn(dialog)) ?? closest(buttonsIn(document).filter(uncovered));
     }
-    if (!inPost) return nearest(buttonsIn(document));
-    // Settle on the post first. Otherwise a missing button here would press one on a neighbouring post.
-    const post = nearest([...document.querySelectorAll(FW.site.post)].filter((p) => p.checkVisibility()));
-    return nearest(buttonsIn(post ?? document).filter((el) => post || away(el) < innerHeight));
+    if (inPost) {
+      // Settle on the post first. Otherwise a missing button here would press one on a neighbouring post.
+      const post = closest([...document.querySelectorAll(FW.site.post)].filter((p) => p.checkVisibility()));
+      if (post) return closest(buttonsIn(post));
+    }
+    // No separate posts, as on reels: whatever is on screen beats something nearer but out of sight.
+    const all = buttonsIn(document);
+    return closest(all.filter(onScreen)) ?? closest(all.filter((el) => away(el) < innerHeight));
   };
 
   /** Scroll until the button is on screen with room for the character, and wait for the page to settle. */
