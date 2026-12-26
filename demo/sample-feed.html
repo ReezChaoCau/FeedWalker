@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sample Feed</title>
+<style>
+  :root { --ink: #23303a; --paper: #dfeee6; --card: #fffdf6; --leaf: #2f8f6b; --coral: #ff6f5e; }
+  html { overflow-y: scroll; scrollbar-width: none }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.4 system-ui, sans-serif }
+  main { padding-bottom: 110px }
+  .top { display: flex; align-items: baseline; gap: 12px; width: 640px; margin: 0 auto; padding: 18px 0 12px }
+  .top b { font-size: 20px } .top span { opacity: .65 }
+  article { width: 640px; margin: 0 auto 30px; background: var(--card); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 6px 6px 0 var(--leaf); overflow: hidden }
+  .view { position: relative; height: 280px; overflow: hidden; border-bottom: 3px solid var(--ink) }
+  .strip { display: flex; transition: translate .35s ease-out } .strip canvas { flex: none; width: 640px; height: 280px; image-rendering: pixelated }
+  .view button { position: absolute; right: 14px; top: 122px; width: 36px; height: 36px; border: 3px solid var(--ink); border-radius: 4px; background: var(--card); font: 700 16px/1 system-ui; color: var(--ink) }
+  .row { display: flex; align-items: center; gap: 10px; padding: 12px 14px } .row p { margin: 0 auto 0 0 } .row p b { display: block }
+  [role=button] { display: grid; place-items: center; width: 40px; height: 40px; border: 3px solid var(--ink); border-radius: 4px; background: #fff; cursor: pointer }
+  [role=button].on { background: #ffe3de } [role=button].on svg { color: var(--coral) }
+  .talk { padding: 0 14px 14px } .talk p { margin: 0 0 8px } .talk textarea { box-sizing: border-box; width: 100%; height: 42px; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 4px; font: inherit; resize: none; background: #fff; color: inherit }
+  #caption { position: fixed; right: 80px; top: 9px; display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 7px; background: var(--ink); color: #fff; border-radius: 6px; font-size: 18px; font-weight: 650; pointer-events: none; transition: opacity .15s }
+  #caption:empty { opacity: 0 } #caption span:only-child { padding: 4px 0 4px 7px } #caption kbd { min-width: 22px; padding: 4px 10px; text-align: center; background: #ffd166; color: var(--ink); border-radius: 4px; font: 800 18px system-ui }
+</style>
+<body><div class="top"><b>Sample Feed</b><span>made for the Feedwalker demo</span></div><main></main><div id="caption"></div>
+<script>
+// Chunky icons, drawn on an 8 by 8 grid.
+const shapes = {
+  Like: ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
+  Comment: ['########', '#......#', '#.#..#.#', '#......#', '########', '..##....', '..#.....', '........'],
+  Share: ['...##...', '..####..', '.######.', '...##...', '...##...', '#..##..#', '#......#', '########'],
+  Save: ['.######.', '.######.', '.######.', '.######.', '.######.', '.##..##.', '.#....#.', '........'],
+};
+const svg = (label) => `<svg aria-label="${label}" role="img" width="24" height="24" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges">${shapes[label === 'Unlike' ? 'Like' : label].flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
+const button = (label) => `<div role="button" tabindex="0" data-act="${label}">${svg(label)}</div>`;
+
+// Little landscapes, painted in code.
+const dots = (g, n, color, w, h, seed) => { g.fillStyle = color; for (let i = 0; i < n; i++) { seed = (seed * 73 + 41) % 9973; g.fillRect(seed % w, (seed * 7) % h, 1, 1); } };
+const hills = (g, base, tall, wide, color, shift = 0) => { g.fillStyle = color; for (let x = 0; x < 160; x++) { const y = base - Math.abs(((x + shift) % wide) - wide / 2) / (wide / 2) * -tall - tall; g.fillRect(x, Math.round(y), 1, 70); } };
+const sky = (g, colors) => colors.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 10, 160, 10); });
+const disc = (g, cx, cy, r, color) => { g.fillStyle = color; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, w * 2, 1); } };
+const scenes = {
+  harbor(g) { sky(g, ['#ff9e7a', '#ffb07f', '#ffc48a', '#ffd89b', '#3f8fa8', '#36809a', '#2c6f8a']); disc(g, 108, 38, 13, '#fff1c1'); g.fillStyle = '#3f8fa8'; g.fillRect(0, 40, 160, 30); g.fillStyle = '#ffd89b'; for (let i = 0; i < 9; i++) g.fillRect(98 + (i % 3) * 3, 42 + i * 3, 18 - i, 1); g.fillStyle = '#5b3a2e'; g.fillRect(40, 46, 26, 5); g.fillRect(43, 51, 20, 2); g.fillRect(52, 24, 1, 22); g.fillStyle = '#fffdf6'; for (let i = 0; i < 18; i++) g.fillRect(54, 26 + i, Math.round(i * 0.7), 1); },
+  night(g) { sky(g, Array(7).fill('#1d2450')); dots(g, 60, '#cfd8ff', 160, 40, 17); disc(g, 124, 16, 8, '#fdf3c8'); disc(g, 128, 14, 7, '#1d2450'); hills(g, 62, 30, 64, '#39457f', 10); hills(g, 70, 24, 46, '#2a3468'); g.fillStyle = '#ffb454'; g.fillRect(72, 60, 12, 7); g.fillStyle = '#ff7a4d'; for (let i = 0; i < 8; i++) g.fillRect(70 + i, 60 - i, 16 - i * 2, 1); },
+  cactus(g) { sky(g, ['#8fd4d9', '#a3dcd8', '#b9e4d5', '#cfebd0', '#f0c987', '#e8b973', '#e0aa62']); disc(g, 30, 14, 7, '#fff6cf'); hills(g, 48, 10, 80, '#d58f5c', 30); g.fillStyle = '#e8b973'; g.fillRect(0, 47, 160, 23); g.fillStyle = '#2f8f6b'; g.fillRect(96, 22, 8, 36); g.fillRect(86, 32, 4, 12); g.fillRect(86, 41, 10, 4); g.fillRect(110, 27, 4, 14); g.fillRect(104, 38, 10, 4); g.fillStyle = '#ff6f5e'; g.fillRect(98, 19, 4, 3); },
+  forest(g) { sky(g, ['#cfe8b8', '#c2e0ad', '#b3d7a2', '#9fca92', '#7fb37a', '#6aa26a', '#5a925d']); for (let i = 0; i < 14; i++) { const x = i * 12 + (i % 3) * 3; const tall = 22 + (i * 7) % 16; g.fillStyle = i % 2 ? '#2f6b4b' : '#3b7d57'; for (let r = 0; r < tall; r++) g.fillRect(x - Math.round(r / 4), 56 - tall + r, Math.round(r / 2) + 1, 1); g.fillStyle = '#5b3a2e'; g.fillRect(x - 1, 56, 3, 5); } },
+};
+const posts = [
+  { who: 'harborlight', says: 'Last boat home.', views: ['harbor', 'forest'] },
+  { who: 'slow.camping', says: 'Tent up, phone down.', views: ['night'] },
+  { who: 'pricklyclub', says: 'She bloomed today!', views: ['cactus', 'night'] },
+  { who: 'fernandpine', says: 'Quiet walk, no plans.', views: ['forest'] },
+];
+document.querySelector('main').innerHTML = posts.map((p) => `<article><div class="view"><div class="strip">${p.views.map((v) => `<canvas width="160" height="70" data-scene="${v}"></canvas>`).join('')}</div>${p.views.length > 1 ? '<button aria-label="Next">›</button>' : ''}</div>
+  <div class="row"><p><b>${p.who}</b>${p.says}</p>${['Like', 'Comment', 'Share', 'Save'].map(button).join('')}</div></article>`).join('');
+for (const c of document.querySelectorAll('canvas[data-scene]')) scenes[c.dataset.scene](c.getContext('2d'));
+
+document.addEventListener('click', (e) => {
+  const next = e.target.closest('button[aria-label=Next]');
+  if (next) { next.previousElementSibling.style.translate = '-640px 0'; return; }
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'Like') { b.classList.toggle('on'); b.innerHTML = svg(b.classList.contains('on') ? 'Unlike' : 'Like'); }
+  if (b.dataset.act === 'Save') b.classList.toggle('on');
+  if (b.dataset.act === 'Comment') {
+    const talk = document.createElement('div');
+    talk.className = 'talk';
+    talk.innerHTML = '<textarea aria-label="Comment"></textarea>';
+    b.closest('article').append(talk);
+    talk.firstChild.focus();
+    talk.firstChild.addEventListener('keydown', (k) => { if (k.key === 'Enter') { k.preventDefault(); const p = document.createElement('p'); p.innerHTML = '<b>you</b> '; p.append(k.target.value); k.target.before(p); k.target.value = ''; } });
+  }
+});
+window.caption = (key, text) => { document.getElementById('caption').innerHTML = text ? `${key ? `<kbd>${key}</kbd>` : ''}<span>${text}</span>` : ''; };
+</script>
+</body>
+</html>

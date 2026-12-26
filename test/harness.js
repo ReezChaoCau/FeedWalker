@@ -14,17 +14,18 @@ const extensionId = () => {
   return [...hex].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
 };
 
-export async function launch() {
+export async function launch({ html = MOCK, ...options } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'feedwalker-'));
   const context = await chromium.launchPersistentContext(profile, {
     channel: process.env.CHROMIUM_PATH ? undefined : 'chromium',
     executablePath: process.env.CHROMIUM_PATH || undefined,
     headless: !process.env.HEADED,
     viewport: { width: 1200, height: 800 },
+    ...options,
     args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
   });
   context.setDefaultTimeout(3000);
-  await context.route('https://www.instagram.com/**', (route) => route.fulfill({ contentType: 'text/html', body: MOCK }));
+  await context.route('https://www.instagram.com/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
   return {
     context,
     async open(path = '/') {

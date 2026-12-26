@@ -4,6 +4,10 @@ A tiny pixel character that lives on Instagram. Walk it around with the keyboard
 
 Every key sits under your left hand, so your right hand can stay on the mouse. There are twelve characters. They breathe, blink, fidget, fall asleep when you leave them alone, and ride a hoverboard while the page scrolls.
 
+[![Demo: a pixel cat walks around a feed, jumps to the like button, rides a hoverboard while scrolling, and changes into other characters](demo/feedwalker.gif)](demo/feedwalker.mp4)
+
+*Filmed on a sample feed made for this demo. Click it for the video file.*
+
 Plain JavaScript, no dependencies, no build step. The only permission it asks for is `storage`, to remember your settings.
 
 ## Install
@@ -57,3 +61,5 @@ npm test
 ```
 
 To use a Chromium you already have, set `CHROMIUM_PATH` to it.
+
+To film the demo again after a change, run `node demo/record.js`. It needs ffmpeg.
