@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Feedwalker",
+  "version": "0.2.0",
+  "description": "A tiny character that walks your Instagram feed. Move with WASD, or press one key to jump to like, comment or messages.",
+  "minimum_chrome_version": "123",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["storage"],
+  "action": { "default_title": "Feedwalker", "default_popup": "popup/popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": ["src/settings.js", "src/skins.js", "src/poses.js", "src/effects.js", "src/sites.js", "src/page.js", "src/walker.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

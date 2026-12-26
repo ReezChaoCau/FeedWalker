@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Mock Instagram</title>
+<style>
+  html { overflow-y: scroll } body { margin: 0; font: 14px system-ui; background: #fff; color: #111 }
+  a { color: inherit; text-decoration: none }
+  nav { position: fixed; inset: 0 auto 0 0; width: 220px; border-right: 1px solid #ddd; display: flex; flex-direction: column; padding: 24px 12px; box-sizing: border-box; background: #fff }
+  nav > * { padding: 12px; display: flex; gap: 12px; align-items: center; cursor: pointer } nav .gap { flex: 1; cursor: default }
+  main { margin-left: 220px } .feed { width: 470px; margin: 0 auto; padding-top: 24px }
+  article { margin-bottom: 32px } header { padding: 10px 0 } .photo { height: 560px; cursor: pointer; position: relative } ._afxw { position: absolute; right: 8px; top: 260px; width: 30px; height: 30px } .reply { display: flex; gap: 8px }
+  .actions { display: flex; gap: 8px; padding: 6px 0 } [role=button] { cursor: pointer } .actions [role=button] { padding: 8px }
+  #dm { position: fixed; right: 24px; bottom: 24px; background: #fff; border: 1px solid #ccc; border-radius: 28px; padding: 16px 24px; }
+  .veil { position: fixed; inset: 0; background: #000a; display: grid; place-items: center } [role=dialog] { background: #fff; width: 420px; height: 320px; position: relative; padding: 20px; box-sizing: border-box }
+  [role=dialog] .x { position: absolute; top: 10px; right: 10px; padding: 8px }
+  .inbox { display: flex; height: 100vh } .threads { width: 300px; border-right: 1px solid #ddd } .threads [role=button] { padding: 16px }
+  .thread { flex: 1; display: flex; flex-direction: column } .log { flex: 1; overflow-y: auto; padding: 16px } .box { margin: 16px; padding: 12px; border: 1px solid #ccc; border-radius: 22px }
+  .turn { position: fixed; right: 20px; top: 340px; display: grid; gap: 16px } .turn > div { padding: 10px } .reels { height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory } .reels section { height: 100vh; scroll-snap-align: start; display: grid; place-items: center; font-size: 80px }
+</style>
+<body><div id="root"></div>
+<script>
+// Icon outlines start the way Instagram's do, and ?hl=fr translates the labels like Instagram does.
+const shapes = {
+  Like: '<path d="M16.792 3.904A4.989 4.989 0 0 1 21.5 9.122L12 21 2.5 9.122Z"/>', Unlike: '<path fill="red" d="M34.6 3.1c-4.5 0-7.9 1.8-10.6 5.6z"/>',
+  Comment: '<path d="M20.656 17.008a9.993 9.993 0 1 0-3.59 3.615L22 22Z"/>', Share: '<path d="M13.973 20.046 21.77 6.928 4 4Z"/>', Up: '<path d="M21 17.502a.997.997 0 0 1-.707-.293L12 8.913Z"/>', Down: '<path d="M12 17.502a1 1 0 0 1-.707-.293L3 8Z"/>', Save: '<polygon points="20 21 12 13.44 4 21 4 3 20 3 20 21"/>',
+};
+const french = new URLSearchParams(location.search).get('hl') === 'fr';
+const fr = { Like: 'J’aime', Unlike: 'Je n’aime plus', Comment: 'Commenter', Share: 'Partager', Save: 'Enregistrer', Next: 'Suivant' };
+const named = (label) => (french && fr[label]) || label;
+const icon = (label, size = 24) => `<svg aria-label="${named(label)}" data-icon="${label}" role="img" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"><title>${named(label)}</title>${shapes[label] ?? '<circle cx="12" cy="12" r="10"/>'}</svg>`;
+const btn = (label, cls = '', size = 24, act = label) => `<div role="button" tabindex="0" class="${cls}" data-act="${act}"><div><span>${icon(label, size)}</span></div></div>`;
+const colors = ['#8fb8a8', '#d69a7a', '#7a8fd6', '#c9b458', '#a87ab8', '#6aa0b0', '#b86a6a', '#8a9a5a'];
+const nav = `<nav><a href="/" role="link">${icon('Home')}Home</a><a href="/reels/" role="link">${icon('Reels')}Reels</a>
+  <a href="/direct/inbox/" role="link">${icon('Messenger')}Messages</a><span class="gap"></span><div role="button" tabindex="0" data-act="More">${icon('Settings')}More</div></nav>`;
+const feed = () => `<div class="feed">${colors.map((c, i) => `<article><header><a href="/user${i}/">user${i}</a></header>
+  <div class="photo" style="background:${c}">${i % 2 ? '' : `<button class="_afxw" aria-label="${named('Next')}" data-act="Next"></button>`}</div>
+  <div class="reply">nice! ${btn('Like', '', 12, 'LikeReply')}</div>
+  <div class="actions" data-post="${i}">${btn('Like')}${btn('Comment')}${btn('Share')}${btn('Save')}</div><span>Caption ${i}</span></article>`).join('')}</div>
+  <div id="dm" role="button" tabindex="0" data-act="FloatingMessages">Messages</div>`;
+const inbox = () => `<div class="inbox"><div class="threads"><div role="button" tabindex="0" data-act="Thread">Ana<br>see you at 6</div></div>
+  <div class="thread"><div class="log"></div><div class="box" role="textbox" contenteditable="true" aria-label="Message"></div></div></div>`;
+const reels = () => `<div class="reels">${colors.map((c, i) => `<section style="background:${c}">${i}</section>`).join('')}</div>
+  <div class="turn"><div role="button" tabindex="0" data-act="PreviousReel">${icon('Up')}</div><div role="button" tabindex="0" data-act="NextReel">${icon('Down')}</div></div>`;
+
+window.log = [];
+const root = document.getElementById('root');
+const render = () => {
+  const p = location.pathname;
+  root.innerHTML = nav + '<main>' + (p.startsWith('/direct') ? inbox() : p.startsWith('/reels') ? reels() : feed()) + '</main>';
+};
+const dialog = (closesOnEscape, body) => {
+  const veil = document.createElement('div');
+  veil.className = 'veil';
+  veil.innerHTML = `<div role="dialog" aria-modal="true" data-esc="${closesOnEscape}">${btn('Close', 'x')}${body}</div>`;
+  document.body.append(veil);
+};
+const act = {
+  Like: (b) => { const on = b.querySelector('svg').dataset.icon === 'Like'; b.innerHTML = `<div><span>${icon(on ? 'Unlike' : 'Like')}</span></div>`; },
+  Comment: () => dialog(true, '<p>Comments</p><textarea placeholder="Add a comment…"></textarea>'),
+  Share: () => dialog(false, '<p>Share</p>'),
+  Close: (b) => b.closest('.veil').remove(),
+};
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]');
+  if (a) { e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); render(); log.push('nav ' + a.getAttribute('href')); return; }
+  const b = e.target.closest('[data-act]');
+  if (b) { const post = b.closest('[data-post]')?.dataset.post; log.push('click ' + b.dataset.act + (post === undefined ? '' : ' ' + post)); act[b.dataset.act]?.(b); return; }
+  if (e.target.closest('.photo')) log.push('click photo');
+});
+addEventListener('popstate', render);
+document.addEventListener('keydown', (e) => {
+  log.push('key ' + e.key);
+  if (e.key === 'Escape') document.querySelector('[data-esc=true]')?.closest('.veil').remove();
+  if (e.key === 'Enter' && e.target.matches('.box')) { e.preventDefault(); const m = document.createElement('p'); m.textContent = e.target.textContent; document.querySelector('.log').append(m); e.target.textContent = ''; }
+});
+render();
+</script>
+</body>
+</html>

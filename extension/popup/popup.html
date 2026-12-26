@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Feedwalker</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Feedwalker</h1>
+    <label class="power">Show character <input type="checkbox" role="switch" id="enabled"></label>
+  </header>
+
+  <fieldset class="skins"><legend>Character</legend></fieldset>
+
+  <section class="keys" aria-label="Moving">
+    <div class="pad">
+      <button data-action="up" aria-label="Up"><kbd></kbd></button>
+      <button data-action="left" aria-label="Left"><kbd></kbd></button>
+      <button data-action="down" aria-label="Down"><kbd></kbd></button>
+      <button data-action="right" aria-label="Right"><kbd></kbd></button>
+    </div>
+    <div class="list">
+      <button data-action="select"><span>Select</span><kbd></kbd></button>
+      <button data-action="run"><span>Run</span><kbd></kbd></button>
+      <button data-action="exit"><span>Exit</span><kbd></kbd></button>
+      <button data-action="taunt"><span>Taunt</span><kbd></kbd></button>
+      <button data-action="toggle"><span>Hide or show</span><kbd></kbd></button>
+    </div>
+  </section>
+
+  <section class="jumps" aria-labelledby="jumps">
+    <h2 id="jumps">Jump there and press it</h2>
+    <div class="grid">
+      <button data-action="like"><span>Like</span><kbd></kbd></button>
+      <button data-action="save"><span>Save</span><kbd></kbd></button>
+      <button data-action="home"><span>Home</span><kbd></kbd></button>
+      <button data-action="comment"><span>Comment</span><kbd></kbd></button>
+      <button data-action="previous"><span>Prev photo</span><kbd></kbd></button>
+      <button data-action="messages"><span>Messages</span><kbd></kbd></button>
+      <button data-action="share"><span>Share</span><kbd></kbd></button>
+      <button data-action="next"><span>Next photo</span><kbd></kbd></button>
+      <button data-action="reels"><span>Reels</span><kbd></kbd></button>
+    </div>
+  </section>
+
+  <footer>
+    <p id="hint" role="status"></p>
+    <button id="reset">Reset keys</button>
+  </footer>
+
+  <script src="../src/settings.js"></script>
+  <script src="../src/skins.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
